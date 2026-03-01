@@ -1,0 +1,11 @@
+# Configuração da Agenda de Implantação
+#
+# --- Para TODAS as máquinas (banco em rede): ---
+# Descomente e ajuste o caminho para usar um banco em pasta de rede.
+# Exemplo (Windows): caminho_banco=\\servidor\agenda\implantacao.db
+# Se não configurar, o banco fica na mesma pasta do programa (implantacao.db).
+# caminho_banco=\\servidor\agenda\implantacao.db
+#
+# --- Apenas no programa do TÉCNICO: ---
+# Defina o nome do técnico desta máquina (uma linha por máquina de técnico).
+colaborador=Técnico Teste
