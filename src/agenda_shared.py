@@ -71,7 +71,10 @@ def criar_banco_se_nao_existir(caminho: str) -> None:
 def obter_conexao(caminho: Optional[str] = None):
     if caminho is None:
         caminho = get_db_path()
-    return sqlite3.connect(caminho)
+    # timeout + busy_timeout ajudam com banco em pasta de rede (vários PCs)
+    conn = sqlite3.connect(caminho, timeout=25.0)
+    conn.execute("PRAGMA busy_timeout = 25000")
+    return conn
 
 
 def listar_tecnicos(caminho: Optional[str] = None) -> List[str]:

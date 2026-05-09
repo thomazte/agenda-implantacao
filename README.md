@@ -32,15 +32,41 @@ Sistema de agenda compartilhada para implantação: **um programa para o supervi
    - **Supervisor:** na sua máquina (ou em pasta de rede).
    - **Técnicos e gerente:** em cada máquina de suporte/gerente (ou em rede, desde que todas apontem para o mesmo banco).
 
-4. **Banco em rede (recomendado)**
-   Crie uma pasta na rede (ex.: `\\servidor\agenda`) com permissão de leitura/escrita para supervisor e leitura para técnicos.  
-   No `config.txt` de **todas** as máquinas (supervisor e técnicos), descomente e ajuste:
+4. **Banco em rede (recomendado)**  
+   Crie uma pasta na rede (ex.: `\\servidor\agenda`) e defina permissões assim:
+   - **Supervisor:** leitura e escrita na pasta e no arquivo `implantacao.db`.
+   - **Técnicos** (programa AgendaTecnico): também **leitura e escrita** no mesmo arquivo — são necessários para gravar **Anotação** e **Valores**.
+   - **Gerente**, se usar só o modo “visão consolidada” (somente leitura no uso normal): pode ter só **leitura** no arquivo, desde que ninguém nessa máquina precise gravar pela agenda — na prática, muitas equipes concedem escrita igual à dos técnicos para evitar erro de permissão em atualizações do SQLite ao abrir o banco em rede.
+
+   No `config.txt` de **todas** as máquinas (supervisor, técnicos e gerente), descomente e ajuste o mesmo caminho:
 
    ```text
    caminho_banco=\\servidor\agenda\implantacao.db
    ```
 
-   Assim o banco fica centralizado e qualquer atualização do supervisor é vista por todos.
+   Assim o banco fica centralizado e qualquer atualização é vista por todos.
+
+---
+
+## Implantação em outras empresas — checklist rápido
+
+**Modelo indicado**
+
+- Excelente para equipas **pequenas e médias** (por exemplo até cerca de **5–25 utilizadores**, em escritório ou rede LAN estável).
+- **Um único arquivo** `implantacao.db` como fonte oficial; programa do supervisor para planear; programa do técnico em cada campo (e opcionalmente visão gerente).
+
+**TI / administrador**
+
+1. Garantir o **mesmo** `caminho_banco` em todos os `config.txt`.
+2. Permissões de pasta: escrita para quem **cria/edita dados** no banco (supervisor + técnicos).
+3. **Backup**: copiar o `implantacao.db` com rotina definida (diária/semanal) e testar uma restauração.
+4. Encorajar **rede estável**: Wi‑Fi agressivo, VPN lentíssima ou link instável aumentam falhas típicas de SQLite em arquivo partilhado (bloqueios, “database is locked”, timeouts). O programa usa espera mais longa em conexão; ainda assim a rede boa evita suporte desnecessário.
+5. Antivírus: exclusão ou política que não bloqueie o `.db` em uso (quando aplicável).
+
+**Limitações a comunicar ao cliente**
+
+- Não há **login** na aplicação: o controlo é por **quem tem o executável** e **acesso à pasta** do banco.
+- Muitas **escritas simultâneas** em cima do mesmo ficheiro em rede podem, em alguns cenários, exigir repetir a ação ou rever arquitetura (serviço dedicado) — pouco comum em equipas do tamanho típico desta ferramenta.
 
 ---
 
@@ -68,7 +94,9 @@ Você pode gerar **AgendaSupervisor.exe** e **AgendaTecnico.exe** e distribuir p
 1. Copie para cada máquina a pasta **dist** (ou só os .exe que for usar).
 2. Na **mesma pasta** do executável, coloque o **config.txt** (e, se for banco local, o arquivo **implantacao.db** ficará na mesma pasta ao ser criado).
 3. **Supervisor:** execute **AgendaSupervisor.exe** (duplo clique).
-4. **Técnico:** no `config.txt` dessa máquina defina `colaborador=Nome do Técnico` e execute **AgendaTecnico.exe**.
+4. **Técnico ou gerente:** use **AgendaTecnico.exe** com o `config.txt` adequado (veja seções abaixo):  
+   - **Técnico:** `colaborador=Nome do Técnico` (igual ao nome nas abas do supervisor).  
+   - **Gerente (todos, só leitura):** linha `colaborador=` com valor em branco após o `=` (a linha tem de existir).
 
 O programa procura sempre o `config.txt` e o banco na pasta onde está o .exe (ou no caminho indicado em `caminho_banco` no config).
 
@@ -89,27 +117,41 @@ O programa procura sempre o `config.txt` e o banco na pasta onde está o .exe (o
 
 ### Em cada computador de TÉCNICO
 
-1. No `config.txt` **dessa máquina**, defina o nome do técnico:
+1. No `config.txt` **dessa máquina**, defina o nome do técnico (a linha `colaborador` **tem** de existir):
    ```text
    colaborador=João Silva
    ```
-   (Use o mesmo nome que o supervisor usa no campo "Colaborador".)
+   (Use **exatamente** o mesmo nome que o supervisor usa no campo Colaborador e nas abas.)
 
-2. Se usar banco em rede, coloque também no `config.txt` o mesmo `caminho_banco` do supervisor.
+2. Se usar banco em rede, use no `config.txt` o **mesmo** `caminho_banco` que o supervisor.
 
 3. Abra o programa do técnico (Python ou .exe):
    ```text
    python src\agenda_tecnico.py
    ```
    Ou **scripts\iniciar_tecnico.bat** / **AgendaTecnico.exe**.
+
 4. Só aparecem os agendamentos **desse** técnico. A tela atualiza automaticamente a cada 30 segundos; também pode clicar em **"🔄 Atualizar agora"**.
+
 5. O técnico pode **editar Anotação e Valores**: selecione um agendamento e use **"✏️ Editar anotação/valores"** (ou duplo clique na linha). Apenas esses dois campos são editáveis pelo técnico.
+
 6. **Compartilhar:** use **📊 Exportar planilha** (CSV) ou **📄 Exportar PDF** para enviar sua agenda.
 
-### Gerente
+### Gerente (visão consolidada, só leitura)
 
-O gerente pode usar o **programa do técnico** com `colaborador=` em branco **ou** você pode criar um `config_gerente.txt` e um atalho que use um colaborador fixo, se quiser que o gerente veja apenas um técnico.  
-Para ver todos, use o **programa do supervisor** (só leitura nas abas, se não quiser que o gerente edite).
+Para o gerente ver **todos** os agendamentos de todos os técnicos **sem editar**:
+
+1. No `config.txt` da máquina do gerente, inclua a linha `colaborador` com **valor vazio** (nada após o `=`):
+   ```text
+   colaborador=
+   ```
+
+2. Abra **AgendaTecnico.exe** (ou `agenda_tecnico.py`). A janela mostra a lista completa com coluna **Colaborador**, exportação CSV/PDF continua disponível e a edição de anotação/valores fica **desabilitada**.
+
+**Alternativas**
+
+- Para ver apenas **um** técnico pelo mesmo programa: use `colaborador=Nome específico` como qualquer técnico.
+- O **programa do supervisor** continua disponível para quem deve **criar/editar/cancelar** agendamentos; não o distribua ao gerente se não quiser que altere dados.
 
 ---
 
@@ -158,4 +200,4 @@ Ou use os `.bat` na pasta **scripts**:
 - **Supervisor:** `scripts\iniciar_supervisor.bat`
 - **Técnico:** `scripts\iniciar_tecnico.bat`
 
-Assim cada um usa só o seu programa: supervisor com todas as planilhas, técnicos só a sua agenda.
+Assim cada papel usa o programa adequado: supervisor com todas as planilhas; técnicos com a agenda própria; gerente opcionalmente com **AgendaTecnico** e `colaborador=` vazio para visão consolidada só leitura.

@@ -6,6 +6,8 @@
 # Se não configurar, o banco fica na mesma pasta do programa (implantacao.db).
 # caminho_banco=\\servidor\agenda\implantacao.db
 #
-# --- Apenas no programa do TÉCNICO: ---
-# Defina o nome do técnico desta máquina (uma linha por máquina de técnico).
+# --- Apenas ao usar o programa AgendaTecnico (.exe ou agenda_tecnico.py): ---
+# A linha "colaborador" deve existir:
+# - Técnico: colaborador=Nome Igual Ao Do Supervisor
+# - Gerente (ver todos, só leitura): colaborador=
 colaborador=Técnico Teste
